@@ -76,7 +76,11 @@ namespace SmsWorkbench.Services
             return progressEvent != null
                 && progressEvent.Domain == "registration"
                 && (progressEvent.Stage == "registration_status_changed"
-                    || progressEvent.Stage == "mailboxes_skipped");
+                    || progressEvent.Stage == "mailboxes_skipped"
+                    || progressEvent.Terminal
+                    || progressEvent.Stage == "account_completed"
+                    || progressEvent.Stage == "account_failed"
+                    || progressEvent.Stage == "batch_completed");
         }
 
         public static string FormatTaskProgressInfo(BackendProgressEvent progressEvent)

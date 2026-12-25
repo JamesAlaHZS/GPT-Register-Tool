@@ -161,6 +161,13 @@ namespace SmsWorkbench.Tests
 
             var regEvent = new BackendProgressEvent("registration", "run-1", "u@test.com", "email", "registration_status_changed", "ok", "saved");
             Assert.True(BackendBatchCoordinator.ShouldRefreshPoolOnRegistrationStage(regEvent));
+            // 2026-12-26: 账号完成 / 批次完成 / 任意 terminal 事件都要触发账号表刷新
+            var completedEvent = new BackendProgressEvent("registration", "run-1", "u@test.com", "email", "account_completed", "success", "", Terminal: true);
+            Assert.True(BackendBatchCoordinator.ShouldRefreshPoolOnRegistrationStage(completedEvent));
+            var batchDoneEvent = new BackendProgressEvent("registration", "run-1", "", "", "batch_completed", "completed", "");
+            Assert.True(BackendBatchCoordinator.ShouldRefreshPoolOnRegistrationStage(batchDoneEvent));
+            var otherDomainEvent = new BackendProgressEvent("promotion", "run-2", "u@test.com", "email", "account_completed", "success", "", Terminal: true);
+            Assert.False(BackendBatchCoordinator.ShouldRefreshPoolOnRegistrationStage(otherDomainEvent));
             Assert.Equal("registration_status_changed: saved", BackendBatchCoordinator.FormatTaskProgressInfo(regEvent));
             Assert.Equal("a\n  - b", BackendBatchCoordinator.JoinDoctorFailures(new[] { "a", "b" }));
         }

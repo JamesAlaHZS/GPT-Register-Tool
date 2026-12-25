@@ -114,13 +114,16 @@ namespace SmsWorkbench.Views
                 Metrics.Record(progressEvent);
                 if (BackendBatchCoordinator.ShouldRefreshPoolOnRegistrationStage(progressEvent))
                 {
-                    RefreshPoolsThrottled(preserveView: true);
+                    if (progressEvent.Terminal || progressEvent.Stage == "batch_completed")
+                        RefreshPoolsPreservingView(forceFull: true);
+                    else
+                        RefreshPoolsThrottled(preserveView: true);
                 }
                 if (accountProgress != null
                     && string.Equals(progressEvent.Domain, accountProgress.Domain, StringComparison.OrdinalIgnoreCase))
                 {
                     if (accountProgress.Update(progressEvent))
-                        RefreshPoolsThrottled(preserveView: true);
+                        RefreshPoolsPreservingView(forceFull: true);
                     progressDialog?.Update(
                         accountProgress.Completed,
                         accountProgress.Total,
@@ -169,7 +172,6 @@ namespace SmsWorkbench.Views
                 task.Cost = outcome.CostSeconds;
                 task.DoneAt = outcome.DoneAt;
                 StatusBar.Text = taskName + " 已结束";
-                RefreshPools();
                 ScrollTaskGridToBottom();
                 if (BackendResultInterpreter.HasAccountResults(resultKind))
                 {
@@ -196,6 +198,8 @@ namespace SmsWorkbench.Views
             }
             finally
             {
+                // 任何任务结束（成功 / 失败 / 取消）都全量刷新账号表
+                RefreshPools();
                 ClearActiveNavKey(activeKey);
                 progressDialog?.Close();
             }
@@ -230,8 +234,18 @@ namespace SmsWorkbench.Views
             }
         }
 
-        private Task<string> RunBackendWithResultAsync(string taskName, List<string> args, int timeoutMs = 120000, CancellationToken ct = default)
-            => backendBatch.RunForResultAsync(backendTasks, logger, Log, UiLog, taskName, args, timeoutMs, ct);
+        private async Task<string> RunBackendWithResultAsync(string taskName, List<string> args, int timeoutMs = 120000, CancellationToken ct = default)
+        {
+            try
+            {
+                return await backendBatch.RunForResultAsync(backendTasks, logger, Log, UiLog, taskName, args, timeoutMs, ct);
+            }
+            finally
+            {
+                // 短任务（测活 / 换绑 / 查优惠 / 查支付资格等）结束后也刷新账号表
+                RefreshPools();
+            }
+        }
 
         private void LogBackendProgress(string taskName, BackendProgressEvent progressEvent)
         {

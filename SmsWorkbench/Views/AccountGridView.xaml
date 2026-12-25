@@ -283,7 +283,7 @@
               </DataTemplate>
             </DataGridTemplateColumn.CellTemplate>
           </DataGridTemplateColumn>
-          <DataGridTemplateColumn Header="{loc:Tr Key='支付资格'}" Width="140" IsReadOnly="True" SortMemberPath="PaymentQualification" CanUserSort="True">
+          <DataGridTemplateColumn Header="{loc:Tr Key='支付资格'}" Width="220" IsReadOnly="True" SortMemberPath="PaymentQualification" CanUserSort="True">
             <DataGridTemplateColumn.CellTemplate>
               <DataTemplate>
                 <Border Style="{StaticResource StatusBadge}" ToolTip="{Binding PaymentQualification}">
