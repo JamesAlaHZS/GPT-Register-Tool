@@ -33,6 +33,9 @@ namespace SmsWorkbench.Models
         public bool HasPayPalUrl => !string.IsNullOrWhiteSpace(PayPalUrl);
         public string AccessToken { get; init; } = "";
         public bool HasAccessToken => !string.IsNullOrWhiteSpace(AccessToken);
+        /// <summary>Base32 TOTP secret from accounts.totp_secret / session JSON; never shown raw.</summary>
+        public string TotpSecret { get; init; } = "";
+        public bool HasTotpSecret => !string.IsNullOrWhiteSpace(TotpSecret);
     }
 
     /// <summary>

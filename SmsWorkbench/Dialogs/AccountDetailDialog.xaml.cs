@@ -18,6 +18,7 @@ namespace SmsWorkbench.Dialogs
         private readonly PoolRow row;
         private readonly AccountDetailView view;
         private readonly IAccountDetailActions actions;
+        private readonly DispatcherTimer totpTimer;
 
         public AccountDetailDialog(Window owner, PoolRow row, AccountDetailView view, IAccountDetailActions actions)
         {
@@ -30,13 +31,59 @@ namespace SmsWorkbench.Dialogs
             Owner = owner;
             DataContext = view;
             Title = Loc.F("账号详情 - {0}", view.Identifier);
+            totpTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+            totpTimer.Tick += (_, _) => RefreshTotp();
+            Closed += (_, _) => totpTimer.Stop();
             Loaded += (_, _) =>
             {
                 if (FindName("ContentSheet") is UIElement sheet)
                 {
                     MotionBehaviors.PlaySoftEntrance(sheet, offsetY: 5.0, durationMs: 145);
                 }
+                if (view.HasTotpSecret)
+                {
+                    RefreshTotp();
+                    totpTimer.Start();
+                }
             };
+        }
+
+        private void RefreshTotp()
+        {
+            if (!view.HasTotpSecret) return;
+            try
+            {
+                DateTimeOffset now = DateTimeOffset.UtcNow;
+                string code = TotpCode.Generate(view.TotpSecret, now);
+                TotpCodeText.Text = code.Length == 6 ? code[..3] + " " + code[3..] : code;
+                TotpRemainingText.Text = Loc.F("剩余 {0} 秒", TotpCode.SecondsRemaining(now));
+            }
+            catch (Exception error)
+            {
+                TotpCodeText.Text = "------";
+                TotpRemainingText.Text = "";
+                Log.Debug(error, "totp generate failed");
+            }
+        }
+
+        private void CopyTotp_Click(object sender, RoutedEventArgs e) => _ = CopyTotpAsync();
+
+        private async Task CopyTotpAsync()
+        {
+            if (!view.HasTotpSecret) return;
+            try
+            {
+                Clipboard.SetText(TotpCode.Generate(view.TotpSecret));
+                MotionBehaviors.TriggerCopyFeedback(CopyTotpButton);
+                CopyTotpButton.Content = Loc.T("已复制");
+                await Task.Delay(1200);
+                CopyTotpButton.Content = Loc.T("复制 TOTP");
+            }
+            catch (Exception error)
+            {
+                CopyTotpButton.Content = Loc.T("复制 TOTP");
+                Log.Debug(error, "copy TOTP failed");
+            }
         }
 
         private void OpenSourceFile_Click(object sender, RoutedEventArgs e) => actions.OpenSourceFile(row);

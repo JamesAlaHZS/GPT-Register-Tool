@@ -56,6 +56,40 @@ namespace SmsWorkbench.Services
         }
 
         /// <summary>
+        /// Base32 TOTP secret for this account, or "" when 2FA was not enrolled.
+        /// Primary source is the backend export (accounts.totp_secret); the session
+        /// JSON written at registration is the fallback for older/offline rows.
+        /// </summary>
+        public async Task<string> ResolveTotpSecretAsync(PoolRow row, CancellationToken ct = default)
+        {
+            var data = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+            if (await LoadRowAsync(row, data, ct).ConfigureAwait(true) && data.Count > 0)
+            {
+                string fromExport = BackendJson.GetString(data, "totp_secret").Trim();
+                if (fromExport.Length > 0) return fromExport;
+            }
+            string path = await ResolveJsonPathAsync(row, ct).ConfigureAwait(true);
+            if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
+            {
+                try
+                {
+                    using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(path));
+                    if (doc.RootElement.ValueKind == JsonValueKind.Object
+                        && doc.RootElement.TryGetProperty("totp_secret", out JsonElement secret)
+                        && secret.ValueKind == JsonValueKind.String)
+                    {
+                        return (secret.GetString() ?? "").Trim();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    log("读取账号 TOTP 密钥失败：" + row.Identifier + " " + ex.Message);
+                }
+            }
+            return "";
+        }
+
+        /// <summary>
         /// The JSON file that best represents this row: its notes, its source file, the
         /// backend's <c>json_path</c>, or a freshly written copy of the session.
         /// </summary>

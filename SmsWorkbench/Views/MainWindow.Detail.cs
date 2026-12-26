@@ -34,6 +34,7 @@ namespace SmsWorkbench.Views
         private async Task<AccountDetailView> BuildDetailViewAsync(PoolRow row, CancellationToken ct)
         {
             string accessToken = await accountDetail.ResolveAccessTokenAsync(row, ct);
+            string totpSecret = await accountDetail.ResolveTotpSecretAsync(row, ct);
             var items = new List<AccountDetailSummaryItem>
             {
                 new(Loc.T("邮箱"), row.Identifier),
@@ -58,6 +59,7 @@ namespace SmsWorkbench.Views
                 FingerprintProfile = (row.FingerprintProfile ?? "").Trim(),
                 PayPalUrl = row.PayPalUrl ?? "",
                 AccessToken = accessToken,
+                TotpSecret = totpSecret,
             };
         }
 
