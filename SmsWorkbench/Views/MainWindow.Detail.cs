@@ -35,6 +35,9 @@ namespace SmsWorkbench.Views
         {
             string accessToken = await accountDetail.ResolveAccessTokenAsync(row, ct);
             string totpSecret = await accountDetail.ResolveTotpSecretAsync(row, ct);
+            MailItem? latestMail = null;
+            try { latestMail = InboxReader.LatestCodeMessage(await FetchBackendInbox(row, 5, ct)); }
+            catch (Exception ex) { Serilog.Log.Debug(ex, "detail inbox fetch failed"); }
             var items = new List<AccountDetailSummaryItem>
             {
                 new(Loc.T("邮箱"), row.Identifier),
@@ -60,6 +63,9 @@ namespace SmsWorkbench.Views
                 PayPalUrl = row.PayPalUrl ?? "",
                 AccessToken = accessToken,
                 TotpSecret = totpSecret,
+                LatestEmailCode = latestMail?.VerificationCode ?? "",
+                LatestEmailSubject = latestMail?.Subject ?? "",
+                LatestEmailReceivedAt = latestMail?.ReceivedAt ?? "",
             };
         }
 

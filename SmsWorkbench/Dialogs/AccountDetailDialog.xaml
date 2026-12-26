@@ -53,14 +53,19 @@
           <RowDefinition Height="Auto"/>
           <RowDefinition Height="Auto"/>
           <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,14">
-          <TextBlock Text="{Binding Identifier}"
+          <TextBlock x:Name="IdentifierText"
+                     Text="{Binding Identifier}"
                      FontSize="{StaticResource Type.Title.Size}"
                      FontWeight="SemiBold"
                      Foreground="{DynamicResource TextMain}"
-                     VerticalAlignment="Center"/>
+                     VerticalAlignment="Center"
+                     Cursor="Hand"
+                     ToolTip="{loc:Tr Key='点击复制'}"
+                     MouseLeftButtonUp="CopyIdentifier_Click"/>
           <Border Background="{DynamicResource PrimarySoft}"
                   CornerRadius="{DynamicResource Corner.Xs}"
                   Padding="8,2"
@@ -86,7 +91,8 @@
                       BorderThickness="1"
                       CornerRadius="{DynamicResource Corner.Xl}"
                       Margin="0,0,8,8"
-                      ClipToBounds="True">
+                      ClipToBounds="True"
+                      MouseLeftButtonUp="SummaryCard_MouseLeftButtonUp">
                 <Grid>
                   <Border CornerRadius="{DynamicResource Corner.Xl}"
                           Opacity="0"
@@ -186,13 +192,11 @@
                 CornerRadius="{DynamicResource Corner.Xl}"
                 Padding="12,8"
                 Margin="0,0,0,10"
+                Cursor="Hand"
+                ToolTip="{loc:Tr Key='点击复制'}"
+                MouseLeftButtonUp="CopyTotpCard_Click"
                 Visibility="{Binding HasTotpSecret, Converter={StaticResource BoolToVisibility}}">
-          <Grid>
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*"/>
-              <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0">
+          <StackPanel>
               <TextBlock Text="{loc:Tr Key='2FA 验证码（TOTP）'}"
                          FontSize="{StaticResource Type.Caption.Size}"
                          Foreground="{DynamicResource TextMuted}"
@@ -210,18 +214,47 @@
                            FontSize="{StaticResource Type.Caption.Size}"
                            Foreground="{DynamicResource TextSub}"/>
               </StackPanel>
-            </StackPanel>
-            <Button x:Name="CopyTotpButton"
-                    Grid.Column="1"
-                    Content="{loc:Tr Key='复制 TOTP'}"
-                    MinWidth="96"
-                    VerticalAlignment="Center"
-                    Margin="12,0,0,0"
-                    Click="CopyTotp_Click"/>
-          </Grid>
+          </StackPanel>
         </Border>
 
-        <Border Grid.Row="4"
+        <!-- Latest inbox verification code (email OTP) pulled automatically on open -->
+        <Border x:Name="EmailCodeCard"
+                Grid.Row="4"
+                Background="{DynamicResource Surface.Card}"
+                BorderBrush="{DynamicResource Divider}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource Corner.Xl}"
+                Padding="12,8"
+                Margin="0,0,0,10"
+                Cursor="Hand"
+                ToolTip="{loc:Tr Key='点击复制'}"
+                MouseLeftButtonUp="CopyEmailCodeCard_Click"
+                Visibility="{Binding HasLatestEmailCode, Converter={StaticResource BoolToVisibility}}">
+          <StackPanel>
+              <TextBlock Text="{loc:Tr Key='最新邮件验证码'}"
+                         FontSize="{StaticResource Type.Caption.Size}"
+                         Foreground="{DynamicResource TextMuted}"
+                         Margin="0,0,0,2"/>
+              <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="EmailCodeText"
+                           Text="{Binding LatestEmailCode}"
+                           FontFamily="Consolas"
+                           FontSize="24"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextMain}"/>
+                <TextBlock x:Name="EmailCodeMetaText"
+                           Text="{Binding LatestEmailMeta}"
+                           Margin="12,0,0,4"
+                           VerticalAlignment="Bottom"
+                           FontSize="{StaticResource Type.Caption.Size}"
+                           Foreground="{DynamicResource TextSub}"
+                           TextTrimming="CharacterEllipsis"
+                           MaxWidth="420"/>
+              </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Row="5"
                 Background="{DynamicResource Surface.Card}"
                 BorderBrush="{DynamicResource Divider}"
                 BorderThickness="1"
@@ -245,7 +278,7 @@
           </StackPanel>
         </Border>
 
-        <Grid Grid.Row="5" Margin="0,6,0,0">
+        <Grid Grid.Row="6" Margin="0,6,0,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="Auto"/>

@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using SmsWorkbench.Localization;
 
 namespace SmsWorkbench.Dialogs
@@ -19,6 +20,7 @@ namespace SmsWorkbench.Dialogs
         private readonly AccountDetailView view;
         private readonly IAccountDetailActions actions;
         private readonly DispatcherTimer totpTimer;
+        private DateTime totpCopyFeedbackUntil = DateTime.MinValue;
 
         public AccountDetailDialog(Window owner, PoolRow row, AccountDetailView view, IAccountDetailActions actions)
         {
@@ -56,7 +58,9 @@ namespace SmsWorkbench.Dialogs
                 DateTimeOffset now = DateTimeOffset.UtcNow;
                 string code = TotpCode.Generate(view.TotpSecret, now);
                 TotpCodeText.Text = code.Length == 6 ? code[..3] + " " + code[3..] : code;
-                TotpRemainingText.Text = Loc.F("剩余 {0} 秒", TotpCode.SecondsRemaining(now));
+                TotpRemainingText.Text = DateTime.UtcNow < totpCopyFeedbackUntil
+                    ? Loc.T("已复制")
+                    : Loc.F("剩余 {0} 秒", TotpCode.SecondsRemaining(now));
             }
             catch (Exception error)
             {
@@ -66,24 +70,55 @@ namespace SmsWorkbench.Dialogs
             }
         }
 
-        private void CopyTotp_Click(object sender, RoutedEventArgs e) => _ = CopyTotpAsync();
-
-        private async Task CopyTotpAsync()
+        private void CopyTotpCard_Click(object sender, MouseButtonEventArgs e)
         {
             if (!view.HasTotpSecret) return;
             try
             {
                 Clipboard.SetText(TotpCode.Generate(view.TotpSecret));
-                MotionBehaviors.TriggerCopyFeedback(CopyTotpButton);
-                CopyTotpButton.Content = Loc.T("已复制");
-                await Task.Delay(1200);
-                CopyTotpButton.Content = Loc.T("复制 TOTP");
+                totpCopyFeedbackUntil = DateTime.UtcNow.AddSeconds(1.2);
+                RefreshTotp();
             }
-            catch (Exception error)
+            catch (Exception error) { Log.Debug(error, "copy TOTP failed"); }
+        }
+
+        private void CopyEmailCodeCard_Click(object sender, MouseButtonEventArgs e) => _ = CopyEmailCodeAsync();
+
+        private async Task CopyEmailCodeAsync()
+        {
+            if (!view.HasLatestEmailCode) return;
+            try
             {
-                CopyTotpButton.Content = Loc.T("复制 TOTP");
-                Log.Debug(error, "copy TOTP failed");
+                Clipboard.SetText(view.LatestEmailCode);
+                EmailCodeMetaText.Text = Loc.T("已复制");
+                await Task.Delay(1200);
+                EmailCodeMetaText.Text = view.LatestEmailMeta;
             }
+            catch (Exception error) { Log.Debug(error, "copy email code failed"); }
+        }
+
+        private void CopyIdentifier_Click(object sender, MouseButtonEventArgs e) => _ = CopyIdentifierAsync();
+
+        private void SummaryCard_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            if (sender is FrameworkElement element
+                && element.DataContext is AccountDetailSummaryItem item
+                && item.Label == Loc.T("邮箱"))
+            {
+                _ = CopyIdentifierAsync();
+            }
+        }
+
+        private async Task CopyIdentifierAsync()
+        {
+            try
+            {
+                Clipboard.SetText(view.Identifier);
+                IdentifierText.Text = Loc.T("已复制");
+                await Task.Delay(1200);
+                IdentifierText.Text = view.Identifier;
+            }
+            catch (Exception error) { Log.Debug(error, "copy identifier failed"); }
         }
 
         private void OpenSourceFile_Click(object sender, RoutedEventArgs e) => actions.OpenSourceFile(row);

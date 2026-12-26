@@ -35,5 +35,29 @@ namespace SmsWorkbench.Services
             Match match = Regex.Match(text ?? "", @"(?<!\d)\d{5,8}(?!\d)");
             return match.Success ? match.Value : "";
         }
+
+        /// <summary>
+        /// Newest message (list is newest-first) that carries a verification code.
+        /// Uses the structured field first and falls back to the body regex for
+        /// localized emails (zh/ja/...) whose provider leaves verificationCode empty.
+        /// </summary>
+        public static MailItem? LatestCodeMessage(IEnumerable<MailItem>? messages)
+        {
+            if (messages == null) return null;
+            foreach (MailItem item in messages)
+            {
+                if (item == null) continue;
+                string code = (item.VerificationCode ?? "").Trim();
+                if (code.Length == 0)
+                {
+                    string content = MailBodyFormatter.ToDisplayText(item.Body, item.BodyPreview);
+                    code = ExtractCode(content);
+                }
+                if (code.Length == 0) continue;
+                item.VerificationCode = code;
+                return item;
+            }
+            return null;
+        }
     }
 }

@@ -236,15 +236,8 @@ namespace SmsWorkbench.Views
 
         private async Task<string> RunBackendWithResultAsync(string taskName, List<string> args, int timeoutMs = 120000, CancellationToken ct = default)
         {
-            try
-            {
-                return await backendBatch.RunForResultAsync(backendTasks, logger, Log, UiLog, taskName, args, timeoutMs, ct);
-            }
-            finally
-            {
-                // 短任务（测活 / 换绑 / 查优惠 / 查支付资格等）结束后也刷新账号表
-                RefreshPools();
-            }
+            try { return await backendBatch.RunForResultAsync(backendTasks, logger, Log, UiLog, taskName, args, timeoutMs, ct); }
+            finally { RefreshPools(); }
         }
 
         private void LogBackendProgress(string taskName, BackendProgressEvent progressEvent)

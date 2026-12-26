@@ -36,6 +36,14 @@ namespace SmsWorkbench.Models
         /// <summary>Base32 TOTP secret from accounts.totp_secret / session JSON; never shown raw.</summary>
         public string TotpSecret { get; init; } = "";
         public bool HasTotpSecret => !string.IsNullOrWhiteSpace(TotpSecret);
+        /// <summary>Newest inbox message that carries a 5-8 digit verification code.</summary>
+        public string LatestEmailCode { get; init; } = "";
+        public string LatestEmailSubject { get; init; } = "";
+        public string LatestEmailReceivedAt { get; init; } = "";
+        public bool HasLatestEmailCode => !string.IsNullOrWhiteSpace(LatestEmailCode);
+        public string LatestEmailMeta => string.IsNullOrWhiteSpace(LatestEmailSubject)
+            ? LatestEmailReceivedAt
+            : (string.IsNullOrWhiteSpace(LatestEmailReceivedAt) ? LatestEmailSubject : LatestEmailSubject + " · " + LatestEmailReceivedAt);
     }
 
     /// <summary>
