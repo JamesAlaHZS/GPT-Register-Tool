@@ -264,6 +264,7 @@ def run_email_registration_batch(
                 "enroll_2fa": not getattr(args, "no_2fa", False),
                 "run_email_func": run_email_fn,
                 "on_result": persist_completed_result,
+                "password": getattr(args, "password", None),
             }
             if target_success > 0:
                 batch_kwargs["target_success"] = target_success
@@ -292,6 +293,7 @@ def run_email_registration_batch(
         browser_headless=getattr(args, "browser_headless", None),
         enroll_2fa=not getattr(args, "no_2fa", False),
         run_email_func=run_email_fn,
+        password=getattr(args, "password", None),
     )
 
 

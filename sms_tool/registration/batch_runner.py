@@ -668,6 +668,7 @@ def _invoke_batch_email_attempt(
     explicit_registration_driver: bool,
     registration_driver: str,
     run_email_func: Any,
+    password: Any = None,
 ) -> tuple[dict[str, Any], str | None, str | None]:
     base_proxy = proxy_pool[account_proxy_index] if proxy_pool else proxy
     prewarm = first_attempt_proxies.get(account_index) if attempt == 1 else None
@@ -710,6 +711,7 @@ def _invoke_batch_email_attempt(
             enroll_2fa=enroll_2fa,
             batch_id=batch_id,
             registration_attempt=attempt,
+            password=password,
         )
         if explicit_registration_driver or registration_driver != "protocol":
             call_kwargs["registration_driver"] = registration_driver
@@ -812,6 +814,7 @@ def _execute_one_batch_account(
     registration_driver: str,
     run_email_func: Any,
     emit_event: Any,
+    password: Any = None,
 ) -> tuple[int, dict[str, Any]]:
     from .cancel import registration_cancel_requested
 
@@ -876,6 +879,7 @@ def _execute_one_batch_account(
             explicit_registration_driver=explicit_registration_driver,
             registration_driver=registration_driver,
             run_email_func=run_email_func,
+            password=password,
         )
         done, final_result = _evaluate_batch_attempt_verdict(
             result,
@@ -1014,6 +1018,7 @@ def run_batch_impl(
     cancel_event=None,
     target_success: int | None = None,
     batch_id: str | None = None,
+    password: Any = None,
 ):
     if run_email_func is None:
         raise ValueError("run_email_func is required")
@@ -1091,6 +1096,7 @@ def run_batch_impl(
             registration_driver=registration_driver,
             run_email_func=run_email_func,
             emit_event=emit_event,
+            password=password,
         )
 
     def _notify_result(index, result):
