@@ -85,6 +85,18 @@ def public_mail_message(msg):
         email_address = recipients[0].get("emailAddress")
         if isinstance(email_address, dict):
             recipient = str(email_address.get("address") or "").strip()
+    subject_text = str(message.get("subject") or message.get("title") or "")
+    full_body = str(body.get("content") or message.get("text") or message.get("bodyPreview") or "")
+    verification_code = str(message.get("verificationCode") or "").strip()
+    if not verification_code and full_body:
+        # CFWorker/IMAP rows carry only subject+body (no structured verificationCode);
+        # extract the first 6-digit code here so localized (zh/ja/...) login mails work too.
+        try:
+            from ..mailbox_vocab.mail_otp import extract_otp_from_text
+
+            verification_code = extract_otp_from_text(subject_text + "\n" + full_body) or ""
+        except Exception:
+            verification_code = ""
     return {
         "id": str(message.get("id") or message.get("message_id") or ""),
         "receivedDateTime": str(
@@ -92,12 +104,12 @@ def public_mail_message(msg):
         ),
         "from": str(from_value or message.get("from_email") or message.get("sender") or ""),
         "recipient": recipient or str(message.get("recipient") or message.get("to") or ""),
-        "subject": str(message.get("subject") or message.get("title") or ""),
+        "subject": subject_text,
         "bodyPreview": str(
             message.get("bodyPreview") or message.get("preview") or body.get("content") or message.get("text") or ""
         )[:2000],
-        "body": str(body.get("content") or message.get("text") or message.get("bodyPreview") or ""),
-        "verificationCode": str(message.get("verificationCode") or ""),
+        "body": full_body,
+        "verificationCode": verification_code,
     }
 
 
