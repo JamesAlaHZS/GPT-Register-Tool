@@ -52,6 +52,23 @@ public sealed class MetricsViewModelTests : IDisposable
     }
 
     [Fact]
+    public void CompletedStatusCountsAsSuccessAndBatchSummaryIsNotAnAttempt()
+    {
+        var metrics = new MetricsViewModel();
+        // 支付资格检测等域：账号终态 status=completed
+        for (int i = 0; i < 5; i++)
+            metrics.Record(Terminal("completed"), Now);
+        // 批次级收尾事件：account_ref 为空、BatchTerminal=true，不应计入尝试次数
+        metrics.Record(new BackendProgressEvent("payment_qualification", "run", "", "", "batch_completed", "completed", "", Terminal: true, BatchTerminal: true), Now);
+        metrics.Sample(Now);
+
+        Assert.Equal(5, metrics.AttemptsPerMinute);
+        Assert.Contains("Success 100%", metrics.SummaryText);
+        Assert.False(metrics.FailureVisible);
+        Assert.Equal("", metrics.FailureText);
+    }
+
+    [Fact]
     public void SuccessRateCountsOnlyFinishedAttempts()
     {
         var metrics = new MetricsViewModel();

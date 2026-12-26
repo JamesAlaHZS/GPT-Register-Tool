@@ -97,15 +97,26 @@ namespace SmsWorkbench.ViewModels
         {
             if (progressEvent is null || !progressEvent.Terminal) return;
             if (string.Equals(progressEvent.Status, "cancelled", StringComparison.OrdinalIgnoreCase)) return;
+            // 批次级收尾事件（batch_completed，account_ref 为空）不是一次账号尝试；
+            // 支付资格/优惠检测等域的账号成功状态是 "completed"，与注册域的 "success" 同为成功。
+            if (progressEvent.BatchTerminal || string.IsNullOrWhiteSpace(progressEvent.AccountRef)) return;
 
             DateTime now = nowUtc ?? DateTime.UtcNow;
-            bool success = string.Equals(progressEvent.Status, "success", StringComparison.OrdinalIgnoreCase);
+            bool success = IsSuccessStatus(progressEvent.Status);
             samples.Add(new Attempt(
                 now,
                 success,
                 Math.Max(0, progressEvent.DurationMs),
                 progressEvent.FailureClass ?? ""));
             Sample(now);
+        }
+
+        private static bool IsSuccessStatus(string? status)
+        {
+            string value = (status ?? "").Trim();
+            return value.Equals("success", StringComparison.OrdinalIgnoreCase)
+                || value.Equals("completed", StringComparison.OrdinalIgnoreCase)
+                || value.Equals("ok", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>Drops samples outside the window and recomputes every derived value.</summary>
